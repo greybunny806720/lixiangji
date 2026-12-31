@@ -959,9 +959,104 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         timer.textContent = '00:' + stamp(second);
       }
     }
+    // 复用原版矢量片头，播放期间仅预载短片，避免挡住前几秒画面。
+    let signature = null;
+    function clearSignature() {
+      if (!signature) return;
+      const { veil, animations } = signature;
+      signature = null;
+      for (const animation of animations) animation.cancel();
+      veil.remove();
+      for (const child of screen.children) child.inert = false;
+    }
+    function signatureVisibility() {
+      const { mark, animations } = signature;
+      if (document.hidden) mark.pauseAnimations();
+      else mark.unpauseAnimations();
+      for (const animation of animations) {
+        if (document.hidden) animation.pause();
+        else animation.play();
+      }
+    }
+    function showSignature() {
+      if (typeof giftSignature !== 'string' || !screen.animate ||
+          typeof SVGSVGElement === 'undefined' || !SVGSVGElement.prototype.setCurrentTime) {
+        return playOpening();
+      }
+      const veil = document.createElement('div');
+      veil.id = 'curtain';
+      veil.className = 'signature-opening';
+      veil.innerHTML = '<div class="brand-opening">' + giftSignature +
+        '</div><button type="button">跳过动画' + icon('next', 16) + '</button>';
+      const logo = veil.firstElementChild;
+      const mark = logo.firstElementChild;
+      const next = veil.lastElementChild;
+      function toFilm() {
+        if (signature?.veil !== veil || !opening) return;
+        clearSignature();
+        $1('#skip-film').focus({ preventScroll: true });
+        playOpening();
+      }
+      next.onclick = toFilm;
+      for (const child of screen.children) child.inert = true;
+      screen.append(veil);
+      next.focus({ preventScroll: true });
+      mark.pauseAnimations();
+      mark.setCurrentTime(0);
+      // 从蝴蝶结中心 (484, 289) 还原原版四角星揭幕。
+      const box = mark.getBoundingClientRect();
+      const x = (100 * (box.left + (box.width * 484) / 1072)) / innerWidth;
+      const y = (100 * (box.top + (box.height * 289) / 807)) / innerHeight;
+      const aperture = (size, pinch) => {
+        const points = [
+          [0, 0],
+          [100, 0],
+          [100, 100],
+          [0, 100],
+          [0, y],
+        ];
+        for (const [a, b] of [
+          [-1, 0],
+          [-0.53, pinch * 0.29],
+          [-pinch, pinch],
+          [-pinch * 0.29, 0.53],
+          [0, 1],
+          [pinch * 0.29, 0.53],
+          [pinch, pinch],
+          [0.53, pinch * 0.29],
+          [1, 0],
+          [0.53, -pinch * 0.29],
+          [pinch, -pinch],
+          [pinch * 0.29, -0.53],
+          [0, -1],
+          [-pinch * 0.29, -0.53],
+          [-pinch, -pinch],
+          [-0.53, -pinch * 0.29],
+          [-1, 0],
+        ]) {
+          points.push([x + size * a, y + size * b]);
+        }
+        points.push([0, y]);
+        return 'polygon(' + points.map(([a, b]) => a.toFixed(3) + '% ' + b.toFixed(3) + '%').join(',') + ')';
+      };
+      const easing = 'cubic-bezier(.65,0,.16,1)';
+      const uncover = veil.animate([
+        { clipPath: aperture(0, 0.22) },
+        { clipPath: aperture(15, 0.22), offset: 0.23 },
+        { clipPath: aperture(179, 0.48) },
+      ], { duration: 850, delay: 2470, easing, fill: 'forwards' });
+      const fade = logo.animate([
+        { opacity: 1, transform: 'scale(1)' },
+        { opacity: 0, transform: 'scale(1.09)' },
+      ], { duration: 350, delay: 2480, easing: 'cubic-bezier(.52,0,.24,1)', fill: 'forwards' });
+      signature = { veil, mark, animations: [uncover, fade] };
+      uncover.onfinish = toFilm;
+      signatureVisibility();
+    }
     function endIntro(copy = true) {
       if (!opening) return;
       opening = resumeOnReturn = false;
+      clearSignature();
       clearTimeout(loadingTimer);
       film.pause();
       screen.close();
@@ -970,7 +1065,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       playHero();
     }
     function playOpening() {
-      if (!opening) return;
+      if (!opening || signature) return;
       if (document.hidden) {
         resumeOnReturn = true;
         return;
@@ -994,7 +1089,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         filmUI();
       });
     }
-    function intro() {
+    function intro(withLogo = false) {
       if (opening || gone) return;
       if (turning) finish();
       opening = true;
@@ -1009,10 +1104,11 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       filmUI();
       root.classList.add('film-open');
       screen.showModal();
-      playOpening();
+      if (withLogo) showSignature();
+      else playOpening();
     }
     $1('#skip-film').onclick = () => endIntro();
-    $1('#replay-gift').onclick = () => intro();
+    $1('#replay-gift').onclick = () => intro(true);
     live(screen, 'cancel', (event) => {
       event.preventDefault();
       endIntro();
@@ -1045,6 +1141,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     const overlayWatch = new MutationObserver(playHero);
     overlayWatch.observe(body, { subtree: true, attributes: true, attributeFilter: ['open'] });
     live(document, 'visibilitychange', () => {
+      if (signature) return signatureVisibility();
       if (document.hidden) {
         resumeOnReturn = opening && !film.paused;
         clearTimeout(loadingTimer);
@@ -2176,7 +2273,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         control.remove();
         if (active === 0) {
           togglePlay(true);
-          intro();
+          intro(true);
         } else enter(active, 1, 0.5);
       };
       $1('.head-tools').prepend(control);
@@ -2208,7 +2305,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     if (chapter === 'story') {
       intro();
     } else if (first && active === 0 && !previous && (!reduced.matches || manualMotion)) {
-      intro();
+      intro(true);
     } else if (active === 0 && previous !== 'detail.html') copyIn(45);
     if (stop()) togglePlay(false);
     requestAnimationFrame(() => {
