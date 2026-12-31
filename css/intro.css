@@ -42,7 +42,7 @@ dialog.opening-film.light-end {
   --track: #19334652;
   --active: #193346;
 }
-.opening-film video {
+.opening-film :is(video, .film-frames) {
   position: absolute;
   inset: 0;
   height: 100%;
@@ -131,7 +131,7 @@ dialog.opening-film.light-end {
 #story-time::-moz-range-thumb { width:12px; height:12px; border:none; border-radius:50%; background:var(--active); }
 @media (max-aspect-ratio: 1/1) {
   /* Only crop the outer columns. The questions and closing logo are centered. */
-  .opening-film video {
+  .opening-film :is(video, .film-frames) {
     inset: auto;
     width: 100%;
     height: min(106vw, 68dvh);
@@ -143,8 +143,57 @@ dialog.opening-film.light-end {
 @media (max-height: 500px) {
   .opening-strip { top: 8px; }
   .opening-tools { bottom: 8px; max-width: 480px; padding-block: 0; }
-  .opening-film video { height: 100%; }
+  .opening-film :is(video, .film-frames) { height: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   dialog.opening-film { transition: none; }
+}
+
+/* 第三屏保留左侧文案，给正片独立的画面区域，不遮挡片内字幕。 */
+html.photo-edition #welcome .panorama .vision.field { background: #0d1821; }
+html.photo-edition #welcome .panorama .vision.field::before {
+  filter: blur(60px);
+  opacity: .22;
+}
+html.photo-edition #welcome .panorama .vision.field::after {
+  background: linear-gradient(90deg, #0d2133e6, transparent 46%),
+    linear-gradient(#091927a6, transparent 20%, transparent 78%, #0a1b2dbb);
+}
+html.photo-edition #welcome .panorama .vision.field > :is(video,img,canvas) {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  width: 65%;
+  height: min(66svh, 47vw);
+  object-fit: cover;
+  object-position: 50% 50%;
+  mask-image: linear-gradient(90deg,transparent,#000 14%);
+  transform: translateY(-50%);
+  animation: none;
+}
+html.photo-edition #welcome .panorama .vision.field > canvas { z-index: 1; }
+html.photo-edition #welcome:has(.field.live) .hero-text .actions { gap: 12px; }
+@media (max-width: 800px) and (orientation: portrait) {
+  html.photo-edition #welcome .panorama .vision.field > :is(video,img,canvas) {
+    inset: var(--navh) 0 auto;
+    width: 100%;
+    height: min(86vw, 41svh);
+    transform: none;
+    mask-image: linear-gradient(#000 84%, transparent);
+  }
+  html.photo-edition #welcome .panorama .vision.field::after {
+    background: linear-gradient(180deg, #0d263c1a, transparent 34%, #0f273b 61%);
+  }
+}
+@media (max-width: 960px) and (orientation: landscape) {
+  html.photo-edition #welcome .panorama .vision.field > :is(video,img,canvas) {
+    width: 58%;
+    height: min(70%, 40vw);
+  }
+}
+@media (max-width: 800px) and (orientation: portrait) and (max-height: 745px) {
+  html.photo-edition #welcome:has(.field.live) .hero-text h1 span { display: inline; }
+  html.photo-edition #welcome:has(.field.live) .hero-text .kicker { display: none; }
+  html.photo-edition #welcome .panorama .vision.field > :is(video,img,canvas) {
+    height: min(78vw, 38svh);
+  }
 }

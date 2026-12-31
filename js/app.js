@@ -4657,7 +4657,7 @@ startGiftSite(
           <span class="opening-wordmark"><span class="logo-art"><img src="./assets/logo.png" alt=""></span>礼想集</span>
           <button id="skip-film" type="button" autofocus>跳过 ${icon('next', 16)}</button>
         </div>
-        <video id="opening-video" playsinline preload="auto" tabindex="-1" aria-label="这次，送什么？" aria-describedby="film-description"></video>
+        <video id="opening-video" playsinline webkit-playsinline preload="auto" tabindex="-1" aria-label="这次，送什么？" aria-describedby="film-description"></video>
         <p id="film-description" class="discover-visually-hidden">给什么都不缺的人，送什么？礼物从一张张卡片中浮现，最后汇成礼想集的礼盒标志。</p>
         <div class="opening-tools">
           <button id="film-pause" type="button" aria-label="播放短片">${icon('play', 17)}</button>
@@ -4674,14 +4674,14 @@ startGiftSite(
             <div><img data-local-src="assets/images/G048.webp" alt=""></div>
             <div><img data-local-src="assets/images/G003.webp" alt=""></div>
           </div></div>
-          <div class="vision field"><img src="./assets/desktop/wall.webp" alt=""><video id="teaser" preload="none" playsinline muted></video></div>
+          <div class="vision field"><img src="./assets/desktop/wall.webp" alt=""><video id="teaser" preload="none" playsinline webkit-playsinline muted></video></div>
         </div>
         <div class="wrap poster-in">
           <div class="hero-text">
             <p class="kicker" id="kicker">礼想集　/　日常赠礼</p>
             <h1><span>挑一份</span><span>刚好的礼物。</span></h1>
             <p id="intro-copy">记住 TA 的小爱好，<br>挑一份藏着心意的礼物。</p>
-            <div class="actions"><button class="action shine" id="first-link" data-jump="1"><span>浏览精选</span>${icon('next', 19)}</button><button class="action outline" data-jump="2">${icon('tags', 18)}帮我挑礼物</button></div>
+            <div class="actions"><button type="button" class="action shine" id="slide-sound" hidden></button><button class="action shine" id="first-link" data-jump="1"><span>浏览精选</span>${icon('next', 19)}</button><button class="action outline" data-jump="2">${icon('tags', 18)}帮我挑礼物</button></div>
           </div>
           <div class="hero-bottom">
             <div class="ticks"><button class="ring" id="cycle" aria-label="暂停轮播">${pauseMark}</button>

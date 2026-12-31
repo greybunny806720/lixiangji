@@ -1,7 +1,7 @@
 // 所有设备共用桌面终版。屏幕宽度只影响排版，不再切换内容、图片或短片。
 const campaignMedia = {
-  spot: './assets/desktop/choose.mp4',
-  preview: './assets/desktop/wall.mp4',
+  spot: matchMedia('(max-width: 900px)').matches || navigator.connection?.saveData
+    ? './assets/film/mobile.mp4' : './assets/film/desktop.mp4',
   poster: './assets/desktop/wall.webp',
   ribbon: './assets/desktop/ribbon.webp',
 };

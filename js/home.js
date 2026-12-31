@@ -762,7 +762,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         '这次，',
         '送什么？',
         '从一个小爱好，想到一份刚好的礼物。',
-        '看礼物短片',
+        '全屏重播',
         3,
         '挑一份心意　/　礼物短片',
       ],
@@ -775,7 +775,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     let idx = 0,
       start = 0,
       elapsed = 0,
-      playing = !stop(),
+      playing = !reduced.matches || manualMotion,
       frame = 0,
       swipe = null,
       curtain = null;
@@ -792,20 +792,34 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         )
       );
     }
-    const safeMute = (video) => {
-      if (!video.getAttribute('src')) video.src = campaignMedia.preview;
-      video.loop = true;
-      video.muted = true;
-      video.play().catch(() => {});
+    let holdScene = false, slideMuted = true;
+    const slideSound = $1('#slide-sound');
+    const slideFilm = createGiftFilm(teaser, {
+      progress(t) {
+        shots[2].style.setProperty('--read', 10 * t + '%');
+      },
+      update() {
+        slideSound.innerHTML = icon(teaser.muted ? 'speakerOff' : 'speaker', 18) +
+          (teaser.muted ? '开启声音' : '静音');
+      },
+      ended() {
+        if (idx !== 2 || gone) return;
+        if (holdScene && !teaser.error) {
+          slideFilm.prepare(slideMuted);
+          playHero();
+        } else setSlide(0, false);
+      },
+    });
+    slideSound.onclick = () => {
+      slideMuted = !teaser.muted;
+      slideFilm.setMuted(slideMuted);
     };
-    teaser.onplaying = () => teaser.classList.add('ready');
-    let holdScene = false;
     function playHero() {
       const show = !gone && active === 0 && !opening && !document.hidden && !document.querySelector('dialog[open]');
-      if (show && idx === 2 && !stop() && (playing || (!desktopEdition() && !teaser.classList.contains('ready')))) {
-        if (teaser.paused) safeMute(teaser);
-      } else teaser.pause();
-      const go = show && playing && !stop() && !holdScene;
+      // 第三屏在原位播放正片。以实际片尾为准，不用轮播计时器截断视频。
+      if (show && playing && idx === 2) slideFilm.play();
+      else slideFilm.pause();
+      const go = show && playing && !stop() && idx !== 2;
       hero.classList.toggle('frozen', !go);
       if (go && !frame) {
         start = 0;
@@ -817,20 +831,20 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     }
     function clock(t) {
       frame = 0;
-      if (gone || active !== 0 || opening || !playing || stop() || document.querySelector('dialog[open]')) return;
+      if (gone || active !== 0 || idx === 2 || opening || !playing || stop() || document.querySelector('dialog[open]')) return;
       if (start) elapsed += Math.min(120, t - start);
       start = t;
-      if (elapsed > [7800, 6800, 7600][idx]) {
+      if (elapsed > [7800, 6800][idx]) {
         setSlide(idx + 1, false);
         return;
       }
-      shots[idx].style.setProperty('--read', (100 * elapsed) / [7800, 6800, 7600][idx] + '%');
+      shots[idx].style.setProperty('--read', (100 * elapsed) / [7800, 6800][idx] + '%');
       frame = requestAnimationFrame(clock);
     }
     function togglePlay(flag) {
       playing = flag;
       cycle.innerHTML = playing ? pauseMark : icon('play', 13);
-      cycle.setAttribute('aria-label', holdScene && playing ? '暂停礼物动效' : playing ? '暂停轮播' : '播放轮播');
+      cycle.setAttribute('aria-label', idx === 2 ? (playing ? '暂停短片' : '继续播放短片') : (playing ? '暂停轮播' : '播放轮播'));
       playHero();
     }
     const finishHeroTransition = () => {
@@ -850,7 +864,8 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     function setSlide(n, manual = true) {
       n = mod(n, 3);
       elapsed = 0;
-      holdScene = n === 2 && desktopEdition() && manual && !stop();
+      holdScene = n === 2 && manual;
+      if (n === 2) slideFilm.prepare(slideMuted);
       if (n === idx) {
         if (manual) togglePlay(holdScene);
         else playHero();
@@ -905,13 +920,16 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       if (lineEnd)
         $1('#intro-copy').replaceChildren(s[3].slice(0, lineEnd), document.createElement('br'), s[3].slice(lineEnd));
       $1('#first-link').dataset.jump = s[5];
+      slideSound.hidden = n !== 2;
+      $1('#first-link').classList.toggle('shine', n !== 2);
+      $1('#first-link').classList.toggle('outline', n === 2);
+      $1('#first-link + button').hidden = n === 2;
       $1('#shot-title').textContent = s[6];
       shots.forEach((b, i) => {
         b.setAttribute('aria-pressed', String(i === n));
         b.style.setProperty('--read', '0%');
       });
-      if (manual) togglePlay(holdScene);
-      else playHero();
+      togglePlay(manual ? holdScene : playing);
       copyIn(300);
     }
     cycle.onclick = () => {
@@ -940,16 +958,16 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       sound = $1('#opening-sound'),
       seek = $1('#story-time'),
       timer = $1('.film-timer');
-    let loadingTimer, resumeOnReturn = false, mutedByUser = false, lastSecond = -1;
+    let userPaused = false, mutedByUser = false, lastSecond = -1;
+    const openingFilm = createGiftFilm(film, { progress, update: filmUI, ended: () => endIntro() });
     function filmUI() {
-      pause.innerHTML = film.paused ? icon('play', 17) : pauseMark;
-      pause.setAttribute('aria-label', film.paused ? '播放短片' : '暂停短片');
+      pause.innerHTML = userPaused ? icon('play', 17) : pauseMark;
+      pause.setAttribute('aria-label', userPaused ? '播放短片' : '暂停短片');
       const label = film.muted ? '开启声音' : '静音';
       sound.innerHTML = icon(film.muted ? 'speakerOff' : 'speaker', 20) + label;
       sound.setAttribute('aria-label', label);
     }
-    function progress() {
-      const t = film.currentTime || 0;
+    function progress(t = 0) {
       const second = Math.floor(t);
       seek.value = String(t);
       seek.style.setProperty('--elapsed', (10 * t) + '%');
@@ -1055,39 +1073,16 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     }
     function endIntro(copy = true) {
       if (!opening) return;
-      opening = resumeOnReturn = false;
+      opening = false;
       clearSignature();
-      clearTimeout(loadingTimer);
-      film.pause();
+      openingFilm.pause();
       screen.close();
       root.classList.remove('film-open');
       if (copy && active === 0 && !gone) copyIn(0);
       playHero();
     }
     function playOpening() {
-      if (!opening || signature) return;
-      if (document.hidden) {
-        resumeOnReturn = true;
-        return;
-      }
-      clearTimeout(loadingTimer);
-      // 加载失败时不阻挡首页。
-      loadingTimer = setTimeout(() => {
-        if (opening && film.readyState < 2) endIntro();
-      }, 6500);
-      film.play().catch((error) => {
-        if (!opening || document.hidden || error.name === 'AbortError') return;
-        if (error.name !== 'NotAllowedError') return endIntro();
-        // 只有浏览器拒绝有声播放时才静音重试，不覆盖访客自己的声音选择。
-        if (!film.muted) {
-          film.muted = true;
-          filmUI();
-          return playOpening();
-        }
-        // 省电模式等可能连静音播放都禁止，保留首帧和原有播放键。
-        film.muted = mutedByUser;
-        filmUI();
-      });
+      if (opening && !signature && !userPaused && !document.hidden) openingFilm.play();
     }
     function intro(withLogo = false) {
       if (opening || gone) return;
@@ -1097,11 +1092,8 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       mark(0);
       setSlide(0, false);
       playHero();
-      film.muted = mutedByUser;
-      if (!film.getAttribute('src')) film.src = campaignMedia.spot;
-      else film.currentTime = 0;
-      progress();
-      filmUI();
+      userPaused = false;
+      openingFilm.prepare(mutedByUser);
       root.classList.add('film-open');
       screen.showModal();
       if (withLogo) showSignature();
@@ -1119,55 +1111,41 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         pause.click();
       }
     });
-    pause.onclick = () => film.paused ? playOpening() : film.pause();
-    film.onclick = () => pause.click();
+    pause.onclick = () => {
+      userPaused = !userPaused;
+      if (userPaused) openingFilm.pause();
+      else playOpening();
+      filmUI();
+    };
+    live(screen, 'click', (e) => {
+      if (e.target === film || e.target.matches('canvas.film-frames')) pause.click();
+    });
     sound.onclick = () => {
       mutedByUser = !film.muted;
-      film.muted = mutedByUser;
+      openingFilm.setMuted(mutedByUser);
     };
-    seek.oninput = () => {
-      if (film.readyState > 0) film.currentTime = Number(seek.value);
-      progress();
-    };
-    live(film, 'timeupdate', progress);
-    live(film, 'volumechange', filmUI);
-    live(film, 'pause', filmUI);
-    live(film, 'playing', () => {
-      clearTimeout(loadingTimer);
-      filmUI();
-    });
-    live(film, 'ended', () => endIntro());
-    live(film, 'error', () => endIntro());
+    seek.oninput = () => openingFilm.seek(Number(seek.value));
     const overlayWatch = new MutationObserver(playHero);
     overlayWatch.observe(body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-    live(document, 'visibilitychange', () => {
-      if (signature) return signatureVisibility();
-      if (document.hidden) {
-        resumeOnReturn = opening && !film.paused;
-        clearTimeout(loadingTimer);
-        film.pause();
-      } else if (resumeOnReturn) {
-        resumeOnReturn = false;
-        playOpening();
-      }
+    function syncPlayback() {
+      if (signature) signatureVisibility();
+      if (document.hidden) openingFilm.pause();
+      else playOpening();
       playHero();
-    });
+    }
+    live(document, 'visibilitychange', syncPlayback);
     live(window, 'pagehide', () => {
-      film.pause();
-      teaser.pause();
+      openingFilm.pause();
+      slideFilm.pause();
     });
-    live(window, 'pageshow', playHero);
+    live(window, 'pageshow', syncPlayback);
     onPageExit(() => {
       endIntro(false);
       overlayWatch.disconnect();
       cancelAnimationFrame(frame);
       curtain?.cancel();
-      for (const v of [film, teaser]) {
-        v.onplaying = null;
-        v.pause();
-        v.removeAttribute('src');
-        v.load();
-      }
+      openingFilm.dispose();
+      slideFilm.dispose();
     });
 
     function createSampleBook(button, names, onSelect, reduced) {
@@ -2307,7 +2285,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     } else if (first && active === 0 && !previous && (!reduced.matches || manualMotion)) {
       intro(true);
     } else if (active === 0 && previous !== 'detail.html') copyIn(45);
-    if (stop()) togglePlay(false);
+    if (reduced.matches && !manualMotion) togglePlay(false);
     requestAnimationFrame(() => {
       if (!gone) locate(false);
     });
