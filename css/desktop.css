@@ -1,0 +1,22 @@
+/* 竖屏仍以桌面宽屏的比例展示各章节，避免裁掉礼盒、白花和咖啡。 */
+@media (max-aspect-ratio: 4/3) {
+  html.photo-edition body[data-page="home"] .scene:not(.site-footer),
+  html.photo-edition body[data-page="home"] .poster-in {
+    min-height: max(740px, 68vw);
+  }
+  html.photo-edition #welcome .vision.still > img { object-position: 85% 47%; }
+  html.photo-edition .float-shelf .showcase-body {
+    height: calc(max(740px, 68vw) - var(--navh));
+  }
+  html.photo-edition #match .letter-stage { height: clamp(500px, 55vw, 930px); }
+  html.photo-edition .chapter-rail { display: none; }
+}
+@media (max-width:800px) {
+  html.photo-edition #site-header .nav {
+    justify-content: safe center;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  html.photo-edition #site-header .nav :is(a, button) { flex-shrink: 0; }
+}

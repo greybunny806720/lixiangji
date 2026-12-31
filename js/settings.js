@@ -1,20 +1,13 @@
-// 桌面与移动版资源、共享展示状态、页面名称及图片索引。
-const __GIFT_FILM__ = './assets/gift-film.mp4';
+// 所有设备共用桌面终版。屏幕宽度只影响排版，不再切换内容、图片或短片。
 const campaignMedia = {
-  original: __GIFT_FILM__,
   spot: './assets/desktop/choose.mp4',
   preview: './assets/desktop/wall.mp4',
   poster: './assets/desktop/wall.webp',
-  studio: './assets/gift-studio.webp',
   ribbon: './assets/desktop/ribbon.webp',
 };
 
 const largeScreen = matchMedia('(min-width: 801px)');
-const handHeld =
-  navigator.userAgentData?.mobile ||
-  /Android|iPhone|iPod|iPad|Mobile/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const desktopEdition = () => largeScreen.matches && !handHeld;
+const desktopEdition = () => true;
 const desktopSelections = new Set([
   'assets/images/G003.webp',
   'assets/images/G009.webp',
@@ -65,7 +58,7 @@ const giftViews = {
 };
 const giftImages = {
   'assets/logo.png': './assets/logo.png',
-  'assets/gift-studio.webp': './assets/gift-studio.webp',
+  'assets/gift-studio.webp': campaignMedia.ribbon,
   'assets/images/G001.webp': './assets/images/G001.webp',
   'assets/images/G002.webp': './assets/images/G002.webp',
   'assets/images/G003.webp': './assets/images/G003.webp',

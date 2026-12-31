@@ -1280,7 +1280,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     live(film, 'seeking', drawSurround);
 
     function cueSource(video, full) {
-      const reel = desktopEdition() ? (video === film || full ? 'spot' : 'preview') : 'original';
+      const reel = video === film || full ? 'spot' : 'preview';
       if (video.dataset.reel === reel && video.getAttribute('src')) return;
       video.dataset.reel = reel;
       video.loop = reel === 'preview';
@@ -1319,10 +1319,10 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         ].forEach((sel, i) => ($1(sel).textContent = slides[2][i]));
         $1('#shot-title').textContent = slides[2][6];
       }
-      const poster = desktop ? campaignMedia.poster : campaignMedia.studio;
+      const poster = campaignMedia.poster;
       const openingGift = $1('.vision.still>img');
       openingGift.removeAttribute('data-local-src');
-      openingGift.src = desktop ? campaignMedia.ribbon : campaignMedia.studio;
+      openingGift.src = campaignMedia.ribbon;
       if (!desktop) holdScene = false;
       for (const pic of all('.vision.field>img,.film-stage>img')) {
         pic.removeAttribute('data-local-src');
@@ -2421,7 +2421,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     }
     function locate(animate = true) {
       if (turning || gone) return;
-      const y = innerHeight * 0.45;
+      const y = Math.min(innerHeight, scenes[0].offsetHeight) * 0.45;
       let n = 0;
       scenes.forEach((p, j) => {
         if (p.getBoundingClientRect().top <= y) n = j;
