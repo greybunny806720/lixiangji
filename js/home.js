@@ -940,12 +940,13 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       sound = $1('#opening-sound'),
       seek = $1('#story-time'),
       timer = $1('.film-timer');
-    let loadingTimer, resumeOnReturn = false, lastSecond = -1;
+    let loadingTimer, resumeOnReturn = false, mutedByUser = false, lastSecond = -1;
     function filmUI() {
       pause.innerHTML = film.paused ? icon('play', 17) : pauseMark;
       pause.setAttribute('aria-label', film.paused ? '播放短片' : '暂停短片');
-      sound.innerHTML = icon(film.muted ? 'speakerOff' : 'speaker', 20);
-      sound.setAttribute('aria-label', film.muted ? '开启声音' : '静音');
+      const label = film.muted ? '开启声音' : '静音';
+      sound.innerHTML = icon(film.muted ? 'speakerOff' : 'speaker', 20) + label;
+      sound.setAttribute('aria-label', label);
     }
     function progress() {
       const t = film.currentTime || 0;
@@ -968,35 +969,47 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       if (copy && active === 0 && !gone) copyIn(0);
       playHero();
     }
-    function playOpening(auto = false) {
-      if (!opening || document.hidden) return;
+    function playOpening() {
+      if (!opening) return;
+      if (document.hidden) {
+        resumeOnReturn = true;
+        return;
+      }
       clearTimeout(loadingTimer);
-      // 网络慢或浏览器禁止自动播放时，始终能直接选礼。
+      // 加载失败时不阻挡首页。
       loadingTimer = setTimeout(() => {
         if (opening && film.readyState < 2) endIntro();
       }, 6500);
       film.play().catch((error) => {
-        if (!opening || error.name === 'AbortError') return;
-        if (auto || error.name !== 'NotAllowedError') endIntro();
-        else filmUI();
+        if (!opening || document.hidden || error.name === 'AbortError') return;
+        if (error.name !== 'NotAllowedError') return endIntro();
+        // 只有浏览器拒绝有声播放时才静音重试，不覆盖访客自己的声音选择。
+        if (!film.muted) {
+          film.muted = true;
+          filmUI();
+          return playOpening();
+        }
+        // 省电模式等可能连静音播放都禁止，保留首帧和原有播放键。
+        film.muted = mutedByUser;
+        filmUI();
       });
     }
-    function intro(auto = false) {
-      if (opening || gone || (auto && stop())) return;
+    function intro() {
+      if (opening || gone) return;
       if (turning) finish();
       opening = true;
       scrollTo({ top: 0, behavior: 'instant' });
       mark(0);
       setSlide(0, false);
       playHero();
-      film.muted = true;
+      film.muted = mutedByUser;
       if (!film.getAttribute('src')) film.src = campaignMedia.spot;
       else film.currentTime = 0;
       progress();
       filmUI();
       root.classList.add('film-open');
       screen.showModal();
-      playOpening(auto);
+      playOpening();
     }
     $1('#skip-film').onclick = () => endIntro();
     $1('#replay-gift').onclick = () => intro();
@@ -1012,7 +1025,10 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     });
     pause.onclick = () => film.paused ? playOpening() : film.pause();
     film.onclick = () => pause.click();
-    sound.onclick = () => { film.muted = !film.muted; };
+    sound.onclick = () => {
+      mutedByUser = !film.muted;
+      film.muted = mutedByUser;
+    };
     seek.oninput = () => {
       if (film.readyState > 0) film.currentTime = Number(seek.value);
       progress();
@@ -1031,6 +1047,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     live(document, 'visibilitychange', () => {
       if (document.hidden) {
         resumeOnReturn = opening && !film.paused;
+        clearTimeout(loadingTimer);
         film.pause();
       } else if (resumeOnReturn) {
         resumeOnReturn = false;
@@ -2190,8 +2207,8 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     if (desktopEdition() && active === 4 && !previous && !stop()) liftGift(1, 0.55);
     if (chapter === 'story') {
       intro();
-    } else if (first && active === 0 && !stop() && !previous) {
-      intro(true);
+    } else if (first && active === 0 && !previous && (!reduced.matches || manualMotion)) {
+      intro();
     } else if (active === 0 && previous !== 'detail.html') copyIn(45);
     if (stop()) togglePlay(false);
     requestAnimationFrame(() => {

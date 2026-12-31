@@ -4657,14 +4657,14 @@ startGiftSite(
           <span class="opening-wordmark"><span class="logo-art"><img src="./assets/logo.png" alt=""></span>礼想集</span>
           <button id="skip-film" type="button" autofocus>跳过 ${icon('next', 16)}</button>
         </div>
-        <video id="opening-video" playsinline muted preload="none" tabindex="-1" aria-label="这次，送什么？" aria-describedby="film-description"></video>
+        <video id="opening-video" playsinline preload="auto" tabindex="-1" aria-label="这次，送什么？" aria-describedby="film-description"></video>
         <p id="film-description" class="discover-visually-hidden">给什么都不缺的人，送什么？礼物从一张张卡片中浮现，最后汇成礼想集的礼盒标志。</p>
         <div class="opening-tools">
           <button id="film-pause" type="button" aria-label="播放短片">${icon('play', 17)}</button>
           <span class="film-timer">00:00</span>
           <input id="story-time" type="range" min="0" max="10" step="0.01" value="0" aria-label="短片进度">
           <span>00:10</span>
-          <button id="opening-sound" type="button" aria-label="开启声音">${icon('speakerOff', 20)}</button>
+          <button id="opening-sound" type="button" aria-label="静音">${icon('speaker', 20)}静音</button>
         </div>
       </dialog>
       <section class="scene poster" id="welcome" aria-label="首页轮播">

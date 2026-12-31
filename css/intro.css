@@ -91,6 +91,13 @@ dialog.opening-film.light-end {
   font: 500 13px/1 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
+#opening-sound {
+  flex: none;
+  gap: 6px;
+  padding-inline: 6px 12px;
+  white-space: nowrap;
+  font-size: 13px;
+}
 #story-time {
   --elapsed: 0%;
   -webkit-appearance: none;
