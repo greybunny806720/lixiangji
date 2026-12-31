@@ -1,0 +1,32 @@
+#curtain.signature-opening {
+  background: #fcfaf4;
+  color: #162e49;
+  cursor: default;
+}
+#curtain.signature-opening .brand-opening {
+  width: min(65vw, 72vh, 735px);
+  transform-origin: 45.15% 35.81%;
+  pointer-events: none;
+}
+#curtain.signature-opening #lx-film {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  overflow: visible;
+}
+#curtain.signature-opening button {
+  font: 500 13px/1.55 var(--site-type);
+  letter-spacing: 0.075em;
+  color: #465967;
+  cursor: pointer;
+  transition: color 0.25s;
+}
+#curtain.signature-opening button:hover,
+#curtain.signature-opening button:focus-visible {
+  color: #976927;
+}
+#curtain.signature-opening button:focus-visible {
+  outline: 2px solid #bc9554;
+  outline-offset: 3px;
+}

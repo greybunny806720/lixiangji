@@ -1,0 +1,98 @@
+/* Keep the two prints painted together even while a swipe or tab switch interrupts the reveal. */
+.instant-pair {
+  display: none;
+}
+html.photo-edition #welcome .panorama .vision.instants {
+  visibility: visible;
+  z-index: 0;
+}
+html.photo-edition #welcome .panorama .vision.live {
+  visibility: visible;
+  z-index: 1;
+}
+html.photo-edition #welcome .panorama .vision.leaving {
+  visibility: visible;
+  z-index: 2;
+}
+html.photo-edition #welcome .vision.instants > .prints {
+  display: none;
+}
+html.photo-edition #welcome .instant-pair {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --photo-size: min(30.5vw, 52.5vh);
+  --photo-mid: 69.1%;
+}
+html.photo-edition #welcome .instant-pair > i {
+  --tilt: -12deg;
+  --offset: -0.85;
+  --sheet-y: 47%;
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  left: calc(var(--photo-mid) + var(--photo-size) * var(--offset));
+  top: calc(var(--sheet-y) - var(--photo-size) * 0.555);
+  width: var(--photo-size);
+  height: calc(var(--photo-size) * 1.112);
+  background: #fffdf6;
+  box-shadow:
+    0 31px 59px #101f3057,
+    0 3px 6px #21213110;
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 77%;
+  opacity: 1;
+  visibility: visible;
+}
+html.photo-edition #welcome .instant-pair > i + i {
+  --tilt: 10deg;
+  --offset: -0.275;
+  --sheet-y: 51%;
+}
+html.photo-edition #welcome .instant-pair > i:before {
+  content: '';
+  position: absolute;
+  display: block;
+  inset: 3.55% 4% auto;
+  aspect-ratio: 1;
+  background: #f0ede7 url('../assets/desktop/G048.webp') center/cover no-repeat;
+  background-image: url('../assets/desktop/G048.webp'), url('../assets/images/G048.webp');
+}
+html.photo-edition #welcome .instant-pair > i + i:before {
+  background-image: url('../assets/desktop/G003.webp'), url('../assets/images/G003.webp');
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.photo-edition #welcome .vision.instants.live > .instant-pair > i {
+    animation: settle-print 1.04s 0.1s cubic-bezier(0.22, 0.7, 0.15, 1) backwards;
+  }
+  html.photo-edition #welcome .vision.instants.live > .instant-pair > i + i {
+    animation-delay: 0.23s;
+  }
+  @keyframes settle-print {
+    from {
+      transform: translate(6%, 12%) rotate(-2deg);
+    }
+    to {
+      transform: translate(0, 0) rotate(var(--tilt));
+    }
+  }
+}
+@media (max-aspect-ratio: 3/2) {
+  html.photo-edition #welcome .instant-pair {
+    --photo-size: 29.5vw;
+    --photo-mid: 70.3%;
+  }
+  html.photo-edition #welcome .hero-text:has(#first-link[data-jump='4']) h1 {
+    font-size: min(6.15vw, 9.5vh);
+  }
+  html.photo-edition #welcome .hero-text:has(#first-link[data-jump='4']) #intro-copy {
+    max-width: 36vw;
+  }
+}
+@media (min-aspect-ratio: 2/1) {
+  html.photo-edition #welcome .instant-pair {
+    --photo-mid: 70.5%;
+    --photo-size: 53vh;
+  }
+}

@@ -1,0 +1,227 @@
+/* Desktop cover, silent loop, and complete screen-safe playback. */
+html.photo-edition .vision.still {
+  background: #213e52;
+}
+html.photo-edition .vision.still > img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-position: 58% 47%;
+  mask-image: none;
+  transform-origin: 62% 48%;
+  animation-name: unwrap-slow;
+}
+@keyframes unwrap-slow {
+  from {
+    transform: scale(1.052);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+html.photo-edition .vision.still:after {
+  background:
+    linear-gradient(90deg, #061e2eef 0%, #0d293dc7 19%, #162f443b 44%, #102a3800 63%),
+    linear-gradient(#0b232f8c, transparent 25%, transparent 68%, #081f31ba);
+}
+html.photo-edition .vision.field,
+html.photo-edition #story:not(.watching) .film-stage {
+  background: #203c48;
+}
+html.photo-edition .vision.field:before,
+html.photo-edition #story:not(.watching) .film-stage:before {
+  content: '';
+  position: absolute;
+  inset: -5%;
+  background: #47626a url('../assets/desktop/wall.webp') center / cover;
+  filter: blur(28px);
+  opacity: 0.88;
+}
+html.photo-edition .vision.field > :is(img, video),
+html.photo-edition #story:not(.watching) .film-stage > :is(video, img) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: none;
+  mask-image: none;
+  transform: none;
+  object-fit: cover;
+  object-position: 67% 53%;
+  transform-origin: center;
+}
+html.photo-edition .vision.field > img,
+html.photo-edition #story .film-stage > img {
+  opacity: 1;
+}
+html.photo-edition .vision.field:after,
+html.photo-edition #story:not(.watching) .film-stage:after {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(10, 30, 43, 0.99) 0%,
+      rgba(12, 35, 48, 0.94) 22%,
+      rgba(13, 35, 47, 0.84) 32%,
+      rgba(17, 39, 52, 0.37) 43%,
+      transparent 57%
+    ),
+    linear-gradient(180deg, rgba(9, 28, 40, 0.86), transparent 23%, transparent 70%, rgba(6, 24, 38, 0.94));
+}
+html.photo-edition #story .film-tools {
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+html.photo-edition #watch small {
+  font: 500 13px Arial;
+  border-left: 1px solid #172b3940;
+  padding-left: 13px;
+}
+html.photo-edition #story.watching .film-stage {
+  top: calc(var(--navh) + 10px);
+  bottom: calc(6.5vh + 44px);
+}
+html.photo-edition #story.watching .film-stage video {
+  object-fit: contain;
+  object-position: 50% 50%;
+  transform: none;
+  transition: opacity 0.18s;
+}
+html.photo-edition #story.watching .film-tools {
+  width: 100%;
+  left: 0;
+}
+html.photo-edition #story .film-tools .text-link {
+  white-space: nowrap;
+}
+html.photo-edition #story #film-preview {
+  background: transparent;
+}
+html.photo-edition #story:not(.watching) .film-tools .book-link {
+  filter: drop-shadow(0 2px 5px #061e3088);
+}
+html.photo-edition .vision.field:has(#teaser.ready) > img,
+html.photo-edition #story.is-ready .film-stage > img {
+  visibility: hidden;
+}
+html.photo-edition #story:not(.watching) .film-stage img,
+html.photo-edition .vision.field img {
+  transition: visibility 0s 0.24s;
+}
+html.photo-edition #story:not(.watching) .film-stage #film-preview {
+  transition: opacity 0.27s;
+}
+html.photo-edition #story .film-in:has(#watch[disabled]) .film-tools {
+  display: none;
+}
+@media (min-aspect-ratio: 19/10) {
+  html.photo-edition .vision.field > :is(img, video),
+  html.photo-edition #story:not(.watching) .film-stage > :is(video, img) {
+    width: 186vh;
+    height: auto;
+    inset: 50% max(0px, calc(28vw - 55vh)) auto auto;
+    transform: translateY(-50%);
+    mask-image: linear-gradient(90deg, transparent, black 19%, black 95%, transparent);
+  }
+  html.photo-edition .vision.still > img {
+    width: min(100%, 198vh);
+    inset: 0 0 0 auto;
+    mask-image: linear-gradient(90deg, transparent, #000 27%);
+  }
+}
+@media (max-aspect-ratio: 3/2) {
+  html.photo-edition .vision.field > :is(img, video),
+  html.photo-edition #story:not(.watching) .film-stage > :is(video, img) {
+    width: 114%;
+    height: auto;
+    inset: 50% -3% auto auto;
+    transform: translateY(-50%);
+    mask-image: linear-gradient(to bottom, transparent, black 12%, black 94%, transparent);
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  html.photo-edition .vision.field > :is(img, video),
+  html.photo-edition #story:not(.watching) .film-stage > :is(video, img) {
+    width: 112%;
+    right: -6%;
+    top: 49%;
+  }
+  html.photo-edition .vision.still > img {
+    object-position: 53% center;
+  }
+}
+@media (max-width: 1060px) {
+  html.photo-edition #story .film-text h2 {
+    font-size: clamp(42px, 6.3vw, 68px);
+  }
+  html.photo-edition #story .film-text > p {
+    font-size: 15px;
+    width: 18em;
+  }
+  html.photo-edition #story .film-tools {
+    gap: 13px;
+  }
+  html.photo-edition .poster:has(.vision.field.live) .hero-text {
+    max-width: 46%;
+  }
+  html.photo-edition .poster:has(.vision.field.live) .hero-text h1 {
+    font-size: 5.9vw;
+  }
+  html.photo-edition .poster:has(.vision.field.live) #intro-copy {
+    max-width: 16em;
+  }
+}
+
+/* Full film starts once the scroll has settled. Keep the controls clear of all four columns. */
+html.photo-edition #story.watching .film-stage {
+  top: calc(var(--navh) + 8px);
+  bottom: clamp(68px, 9.6vh, 108px);
+}
+html.photo-edition #story.watching .film-tools {
+  bottom: clamp(11px, 2.1vh, 26px);
+}
+html.photo-edition #story.watching #watch,
+html.photo-edition #story.watching .film-in > .kicker,
+html.photo-edition #story.watching .film-text {
+  display: none;
+}
+html.photo-edition #story.watching .film-tools input {
+  cursor: pointer;
+}
+html.photo-edition #story.watching .film-tools button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+html.photo-edition #story.watching:not(.daylight-finish) {
+  transition-duration: 0.12s;
+}
+html.photo-edition #story.watching.daylight-finish #film-toggle {
+  color: #173747;
+  border-color: #17374770;
+}
+html.photo-edition #story.watching.daylight-finish .film-tools .ring:hover {
+  background: #173747;
+  color: #fff;
+}
+html.photo-edition body:has(#story.watching.daylight-finish) #site-header[data-section='3'] .chapter-rail {
+  color: #244054;
+}
+
+html.photo-edition #story.watching .film-stage .film-dissolve {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 1;
+}
+html.photo-edition body #story.gift-film.watching,
+html.photo-edition body #story.gift-film.watching.daylight-finish {
+  background-color: var(--paper-light, #0d171f);
+  transition: none;
+}
+html.photo-edition body #story.watching .film-tools :is(button, a, span) {
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background-color 0.2s;
+}
