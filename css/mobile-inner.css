@@ -1,0 +1,160 @@
+/* 手机版内页沿用桌面版图片、标题和筛选逻辑。 */
+html.photo-edition #discovery-form .finder-head {
+  gap: 16px;
+  margin-bottom: 18px;
+}
+html.photo-edition #discovery-form .selection-title {
+  font-size: clamp(30px, 8.7vw, 38px);
+}
+html.photo-edition #discovery-form .selection-brand {
+  gap: 10px;
+  justify-content: space-between;
+}
+html.photo-edition #discovery-form .finder-search {
+  width: 100%;
+  min-width: 0;
+}
+html.photo-edition #discovery-form .discover-search input#gift-query {
+  font-size: 16px;
+  min-width: 0;
+}
+html.photo-edition #discovery-form .selection-path a {
+  padding-inline: clamp(8px, 2.8vw, 16px);
+}
+html.photo-edition #discovery-form .selection-heading .folio-kicker {
+  font-size: 10px;
+  letter-spacing: .14em;
+  gap: 7px;
+}
+html.photo-edition #discovery-form .selection-heading .folio-kicker::before {
+  width: 20px;
+}
+html.photo-edition body[data-page='browse'] #discovery-form #finder-filters {
+  padding-inline: clamp(12px, 4vw, 20px);
+}
+html.photo-edition [data-page='browse'] #discovery-form .finder-footer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 10px;
+  padding: 10px 0 12px;
+}
+html.photo-edition [data-page='browse'] #discovery-form .finder-footer .finder-hint {
+  padding-left: 0;
+  border: none;
+  text-align: right;
+  font-size: 12px;
+}
+html.photo-edition #discovery-form .finder-actions {
+  margin: 0;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 10px;
+}
+html.photo-edition #discovery-form .finder-actions .discover-apply {
+  padding-inline: clamp(13px, 4vw, 24px);
+  min-height: 44px;
+}
+
+/* 与原有折叠筛选器采用相同断点。 */
+@media (max-width: 760px) {
+  html.photo-edition #discovery-form .selection-brand {
+    width: 100%;
+  }
+  html.photo-edition #discovery-form.search-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  html.photo-edition #discovery-form.search-layout .discover-side {
+    top: var(--finder-top, var(--navh));
+    max-height: none;
+    border-radius: 0;
+    background: var(--folio);
+  }
+  html.photo-edition #discovery-form.search-layout #finder-filters {
+    border-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--sheet);
+  }
+  html.photo-edition #discovery-form.search-layout .discover-result-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  html.photo-edition #discovery-form .discover-result-head h1 {
+    font-size: clamp(17px, 5vw, 22px);
+  }
+  html.photo-edition #discovery-form .search-sort select {
+    font-size: 13px;
+    padding-inline: 30px 6px;
+  }
+  html.photo-edition #discovery-form .search-sort svg {
+    left: 9px;
+  }
+  html.photo-edition [data-page='feedback'] #page-content .ix-gift-context {
+    padding: 14px 16px;
+  }
+  html.photo-edition [data-page='feedback'] #page-content .ix-gift-context .ix-thumb {
+    width: 74px;
+  }
+}
+@media (max-width: 540px) {
+  html.photo-edition [data-page='browse'] #discovery-form .discover-filter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  html.photo-edition [data-page='browse'] #discovery-form .discover-filter > strong {
+    min-height: 28px;
+  }
+  html.photo-edition #discovery-form .finder-library-heading h2 {
+    font-size: 22px;
+  }
+  html.photo-edition #discovery-form .finder-library-heading a {
+    font-size: 14px;
+  }
+  html.photo-edition #discovery-form .discover-results.grid {
+    gap: 22px 14px;
+  }
+  html.photo-edition #discovery-form .gift-body h3 {
+    font-size: 15px;
+  }
+  html.photo-edition [data-page='search'] #page-content .gift-body .price {
+    font-size: 15px;
+  }
+  html.photo-edition body:not([data-page='home']) #page-content h1.collection-h1 {
+    font-size: clamp(26px, 7.5vw, 32px);
+  }
+  html.photo-edition body:not([data-page='home']) #page-content .ix-heading > .btn {
+    padding-inline: 15px;
+  }
+  html.photo-edition body[data-page='detail'] #page-content .detail-buttons > .btn,
+  html.photo-edition body[data-page='compare'] #page-content .ix-column-top .btn {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  html.photo-edition #discovery-form .quick-bar .btn {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  html.photo-edition [data-page='wishlist'] #page-content .ix-collection-items > .ix-empty,
+  html.photo-edition [data-page='inspiration'] #page-content .story-feed .ix-empty {
+    min-height: 190px;
+    padding: 24px 38% 24px 18px;
+    text-wrap: pretty;
+  }
+  html.photo-edition [data-page='wishlist'] #page-content .ix-collection-items > .ix-empty > h3,
+  html.photo-edition [data-page='inspiration'] #page-content .story-feed .ix-empty > h3 {
+    font-size: 21px;
+  }
+  html.photo-edition body[data-page='submit'] #page-content #post-form > .ix-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+@media (max-width: 370px) {
+  html.photo-edition body[data-page='wishlist'] #page-content .ix-collection-items:not(:has(> .ix-empty)) {
+    padding-inline: 13px;
+  }
+  html.photo-edition #discovery-form .search-sort select {
+    padding-inline: 8px;
+  }
+}

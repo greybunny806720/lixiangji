@@ -118,6 +118,36 @@ startGiftSite(
       <div class="head-tools"><button type="button" id="surprise" aria-haspopup="dialog">${icon('dice', 19)}<span>随机灵感</span></button>
       <button type="button" id="my-account" aria-haspopup="dialog" aria-label="我的礼想集">${icon('user', 19)}<span>我的</span></button></div>
     </div><button type="button" id="connection-notice" hidden></button>`));
+        const menu = header.querySelector('.nav');
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'mobile-more';
+        more.textContent = '更多';
+        const compact = matchMedia('(max-width: 615px)');
+        function expand(value) {
+          more.setAttribute('aria-expanded', String(value));
+          menu.classList.toggle('expanded', value);
+        }
+        function updateMenu() {
+          expand(false);
+          if (compact.matches) menu.append(more);
+          else more.remove();
+        }
+        updateMenu();
+        onPage(compact, 'change', updateMenu);
+        more.onclick = () => expand(!menu.classList.contains('expanded'));
+        onPage(document, 'click', (event) => {
+          if (event.target !== more && menu.classList.contains('expanded')) expand(false);
+        }, true);
+        onPage(header, 'keydown', (event) => {
+          if (event.key === 'Escape' && menu.classList.contains('expanded')) {
+            expand(false);
+            more.focus({ preventScroll: true });
+          }
+        });
+        onPage(header, 'focusout', (event) => {
+          if (event.relatedTarget && !header.contains(event.relatedTarget)) expand(false);
+        });
         let footer = $('#site-footer');
         ((footer.className = page === 'home' ? 'site-footer scene' : 'site-footer'),
           (footer.innerHTML =
@@ -4622,14 +4652,29 @@ startGiftSite(
             <div>${view.alternatives.map((x, i) => `<button type="button" data-relax="${i}">${esc(x.label)} · ${x.count} 件</button>`).join('')}</div></div>`;
         }
         $('#page-content').innerHTML = `
+      <dialog id="story" class="opening-film" aria-label="礼想集开场短片">
+        <div class="opening-strip">
+          <span class="opening-wordmark"><span class="logo-art"><img src="./assets/logo.png" alt=""></span>礼想集</span>
+          <button id="skip-film" type="button" autofocus>跳过 ${icon('next', 16)}</button>
+        </div>
+        <video id="opening-video" playsinline muted preload="none" tabindex="-1" aria-label="这次，送什么？" aria-describedby="film-description"></video>
+        <p id="film-description" class="discover-visually-hidden">给什么都不缺的人，送什么？礼物从一张张卡片中浮现，最后汇成礼想集的礼盒标志。</p>
+        <div class="opening-tools">
+          <button id="film-pause" type="button" aria-label="播放短片">${icon('play', 17)}</button>
+          <span class="film-timer">00:00</span>
+          <input id="story-time" type="range" min="0" max="10" step="0.01" value="0" aria-label="短片进度">
+          <span>00:10</span>
+          <button id="opening-sound" type="button" aria-label="开启声音">${icon('speakerOff', 20)}</button>
+        </div>
+      </dialog>
       <section class="scene poster" id="welcome" aria-label="首页轮播">
         <div class="panorama" aria-hidden="true">
-          <div class="vision still live"><img fetchpriority="high" data-local-src="assets/gift-studio.webp" alt=""></div>
+          <div class="vision still live"><img fetchpriority="high" src="./assets/desktop/ribbon.webp" alt=""></div>
           <div class="vision instants"><div class="instant-pair" aria-hidden="true"><i></i><i></i></div><div class="prints">
             <div><img data-local-src="assets/images/G048.webp" alt=""></div>
             <div><img data-local-src="assets/images/G003.webp" alt=""></div>
           </div></div>
-          <div class="vision field"><img data-local-src="assets/gift-studio.webp" alt=""><video id="teaser" preload="none" playsinline muted></video></div>
+          <div class="vision field"><img src="./assets/desktop/wall.webp" alt=""><video id="teaser" preload="none" playsinline muted></video></div>
         </div>
         <div class="wrap poster-in">
           <div class="hero-text">
@@ -4640,7 +4685,7 @@ startGiftSite(
           </div>
           <div class="hero-bottom">
             <div class="ticks"><button class="ring" id="cycle" aria-label="暂停轮播">${pauseMark}</button>
-              <div id="shots">${['日常礼物', '拍立得', '周末读书'].map((label, i) => '<button aria-label="' + label + '" aria-pressed="' + (i === 0) + '">0' + (i + 1) + '</button>').join('')}</div>
+              <div id="shots">${['日常礼物', '拍立得', '这次，送什么？'].map((label, i) => '<button aria-label="' + label + '" aria-pressed="' + (i === 0) + '">0' + (i + 1) + '</button>').join('')}</div>
             </div>
             <button class="down-hint" data-jump="1"><i></i>向下探索</button>
             <div class="arrows"><span id="shot-title">日常礼物　/　心意之选</span>${arrows('slide', '幅')}</div>
@@ -4670,7 +4715,7 @@ startGiftSite(
           <p class="kicker">GIFT FINDER</p><h2 id="finder-name">帮我挑礼物</h2>
           <p class="about">想想 TA 喜欢什么，或者拆开信封，看看今天的推荐。</p>
           <form id="home-search" action="search.html" role="search"><span hidden id="home-fields">${searchFields()}</span>${searchBox(state2.q, 'gift-query', { placeholder: '搜索礼物、兴趣或场合', iconOnly: !0 })}</form>
-                    <div class="cover-links"><a id="story-book" href="${esc(bookLink())}">片中好书 ${icon('next', 14)}</a>
+                    <div class="cover-links"><a id="story-book" href="${esc(bookLink())}">去挑礼物 ${icon('next', 14)}</a>
             <a href="${esc(url('search', { tags: '阅读' }))}">阅读</a>${['拍立得', '咖啡', '手作'].map((q2) => `<a href="${esc(url('search', { q: q2 }))}">${q2}</a>`).join('')}</div>
           <section aria-label="快捷筛选" class="quick-row" data-block="0.0-C01">
              ${fields2.map((field) => quickField(field, t, q)).join('')}
@@ -4690,27 +4735,6 @@ startGiftSite(
           <div class="letter-action"><button type="button" id="open-gift" class="text-link">拆开看看 ${icon('next', 17)}</button></div>
          </div>
         </div>
-      </section>
-      <section class="scene gift-film" id="story" aria-label="礼物短片">
-       <div class="film-stage">
-         <img data-local-src="assets/gift-studio.webp" alt="">
-         <video id="film-preview" playsinline muted preload="none" tabindex="-1" aria-label="这个周末，一起读吧" aria-describedby="film-description"></video>
-       </div>
-       <p id="film-description" class="discover-visually-hidden">两个人牵着手在公园散步。野餐时，她发现了放在书堆旁的礼物，笑着抬头看他。两人依偎着翻书。旁白「上次逛书店，我随口说，这本书我找了好久。没想到，你一直记得。这个周末，一起读吧。礼想集，挑一份刚好的礼物。」</p>
-       <div class="wrap film-in">
-         <p class="kicker">礼物短片　/　GIFT STORY</p>
-         <div class="film-text"><h2>这个周末，<br>一起读吧。</h2>
-         <p>“我只说过一次，没想到你一直记得。”</p>
-         <button id="watch" class="action shine">${icon('play', 15)}播放完整短片</button></div>
-         <div class="film-tools">
-           <button class="ring" type="button" id="film-pause" aria-label="暂停短片">${pauseMark}</button>
-           <button class="ring" type="button" id="film-toggle" aria-label="开启声音">${icon('speakerOff', 18)}</button>
-           <span class="film-timer">00:00</span><input type="range" min="0" max="16" step=".01" value="0" id="story-time" aria-label="短片进度">
-           <span>00:16</span>
-           <button type="button" class="ring" id="film-close" aria-label="回到短片封面" hidden>${icon('close', 19)}</button>
-           <a class="text-link book-link" href="${esc(bookLink())}">片中好书 ${icon('next', 18)}</a>
-         </div>
-       </div>
       </section>
       <section class="scene album" id="album" aria-labelledby="curated-heading">
         <div class="wrap album-in">
@@ -4888,7 +4912,7 @@ startGiftSite(
         onPage(window, 'resize', syncFinder);
 
         onPage(largeScreen, 'change', () => {
-          for (const item of document.querySelectorAll('#story-book,.book-link'))
+          for (const item of document.querySelectorAll('#story-book'))
             item.setAttribute('href', '#/' + bookLink());
         });
         function summarize() {
@@ -4967,7 +4991,6 @@ startGiftSite(
             rememberPath(homeURL(), !0),
             ($('#home-fields').innerHTML = searchFields()),
             ($('#story-book').href = bookLink()),
-            ($('.book-link').href = bookLink()),
             ($('#quick-go').href = url('search', state2)),
             ($('#quick-go span').textContent = goLabel()),
             ($('#selection-title').textContent = title()),

@@ -96,6 +96,8 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       hero = $1('#welcome'),
       nav = $1('.site-header .nav'),
       strip = $1('#folio-track');
+    // 保留原章节编号，3 由短片播放器单独处理。
+    const chapters = [0, 1, 2, 4, 5];
     const scenes = all('.scene', strip),
       names = ['首页', '精选礼物', '帮我挑', '礼物短片', '灵感手册', '我的礼想集'];
     const wide = matchMedia('(min-width:801px) and (min-height:475px)');
@@ -111,7 +113,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       '<div class="chapter-rail" aria-label="首页章节">' +
         names
           .map(
-            (name, i) =>
+            (name, i) => i === 3 ? '' :
               '<button data-jump="' +
               i +
               '" title="' +
@@ -186,7 +188,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       groupH = 0,
       unitSize = 0;
     function mountArt() {
-      artMode = desktopEdition() && galleryFloating && wide.matches && cards.length > 0;
+      artMode = desktopEdition() && galleryFloating && cards.length > 0;
       gallery.classList.toggle('float-shelf', artMode);
       rack.classList.toggle('single-work', artMode && cards.length === 1);
       if (!artMode) {
@@ -579,7 +581,6 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     const changes = new MutationObserver(() => {
       fill(false);
       resetDraw();
-      $1('.book-link').href = $1('#story-book').getAttribute('href');
     });
     changes.observe(deck, { childList: true });
     onPageExit(() => {
@@ -757,13 +758,13 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         '影像礼物　/　一起收藏',
       ],
       [
-        '礼想集　/　送礼故事',
-        '随口提过，',
-        '你却记得。',
-        '找了很久的那本书，藏在周末野餐的礼盒里。',
+        '礼想集　/　礼物短片',
+        '这次，',
+        '送什么？',
+        '从一个小爱好，想到一份刚好的礼物。',
         '看礼物短片',
         3,
-        '周末读书　/　礼物短片',
+        '挑一份心意　/　礼物短片',
       ],
     ];
     const shots = all('#shots button'),
@@ -771,25 +772,13 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       cycle = $1('#cycle'),
       teaser = $1('#teaser');
     const copyEls = all('#kicker,.hero-text h1 span,#intro-copy,.hero-text .actions');
-    const weekday = slides[2];
-    const voices = [
-      '礼想集　/　礼物短片',
-      '这次，',
-      '送什么？',
-      '从一个小爱好，想到一份刚好的礼物。',
-      '看礼物短片',
-      3,
-      '挑一份心意　/　礼物短片',
-    ];
-
     let idx = 0,
       start = 0,
       elapsed = 0,
       playing = !stop(),
       frame = 0,
       swipe = null,
-      curtain = null,
-      openingTimer = 0;
+      curtain = null;
     function copyIn(delay = 0, dir = 1) {
       copyEls.forEach((e, i) =>
         move(
@@ -804,12 +793,10 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       );
     }
     const safeMute = (video) => {
-      cueSource(video, false);
+      if (!video.getAttribute('src')) video.src = campaignMedia.preview;
+      video.loop = true;
       video.muted = true;
       video.play().catch(() => {});
-    };
-    teaser.ontimeupdate = () => {
-      if (!desktopEdition() && teaser.currentTime > 12.82 && active === 0 && idx === 2) teaser.currentTime = 1.85;
     };
     teaser.onplaying = () => teaser.classList.add('ready');
     let holdScene = false;
@@ -946,563 +933,123 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     }
     live(hero, 'touchstart', touchHero, { passive: true });
     live(hero, 'touchend', touchHero, { passive: true });
-    function endIntro(copy = true) {
-      clearTimeout(openingTimer);
-      if (!opening) return;
-      opening = false;
-      $1('#curtain')?.remove();
-      if (copy && active === 0) copyIn(0);
-      playHero();
+    // 开场和导航重播共用一个播放器。它不占用首页的滚动章节。
+    const screen = $1('#story'),
+      film = $1('#opening-video'),
+      pause = $1('#film-pause'),
+      sound = $1('#opening-sound'),
+      seek = $1('#story-time'),
+      timer = $1('.film-timer');
+    let loadingTimer, resumeOnReturn = false, lastSecond = -1;
+    function filmUI() {
+      pause.innerHTML = film.paused ? icon('play', 17) : pauseMark;
+      pause.setAttribute('aria-label', film.paused ? '播放短片' : '暂停短片');
+      sound.innerHTML = icon(film.muted ? 'speakerOff' : 'speaker', 20);
+      sound.setAttribute('aria-label', film.muted ? '开启声音' : '静音');
     }
-    function intro() {
-      if (stop()) return;
-      endIntro(false);
-      opening = true;
-      playHero();
-      let veil = document.createElement('div');
-      veil.id = 'curtain';
-      veil.innerHTML =
-        '<div class="opening-logo"><span class="logo-art"><img data-local-src="assets/logo.png" alt=""></span><b>礼想集</b><em>Thoughtful gifts, gathered</em></div><button type="button">跳过开场　↗</button>';
-      body.append(veil);
-      $1('button', veil).onclick = () => endIntro();
-      const logo = $1('.opening-logo', veil);
-      if (desktopEdition() && typeof SVGSVGElement !== 'undefined' && SVGSVGElement.prototype.setCurrentTime) {
-        veil.classList.add('signature-opening');
-        logo.className = 'brand-opening';
-        logo.innerHTML = giftSignature;
-        const mark = logo.firstElementChild;
-        mark.pauseAnimations();
-        mark.setCurrentTime(0);
-        const begin = () => {
-          if (gone || !opening || !veil.isConnected) return;
-          if (stop()) {
-            endIntro();
-            return;
-          }
-          mark.setCurrentTime(0);
-          mark.unpauseAnimations();
-          // The star-shaped aperture springs from the original knot at (484,289).
-          const box = mark.getBoundingClientRect();
-          const x = (100 * (box.left + (box.width * 484) / 1072)) / innerWidth;
-          const y = (100 * (box.top + (box.height * 289) / 807)) / innerHeight;
-          const aperture = (size, pinch) => {
-            const points = [
-              [0, 0],
-              [100, 0],
-              [100, 100],
-              [0, 100],
-              [0, y],
-            ];
-            for (const [a, b] of [
-              [-1, 0],
-              [-0.53, pinch * 0.29],
-              [-pinch, pinch],
-              [-pinch * 0.29, 0.53],
-              [0, 1],
-              [pinch * 0.29, 0.53],
-              [pinch, pinch],
-              [0.53, pinch * 0.29],
-              [1, 0],
-              [0.53, -pinch * 0.29],
-              [pinch, -pinch],
-              [pinch * 0.29, -0.53],
-              [0, -1],
-              [-pinch * 0.29, -0.53],
-              [-pinch, -pinch],
-              [-0.53, -pinch * 0.29],
-              [-1, 0],
-            ]) {
-              points.push([x + size * a, y + size * b]);
-            }
-            points.push([0, y]);
-            return 'polygon(' + points.map(([a, b]) => a.toFixed(3) + '% ' + b.toFixed(3) + '%').join(',') + ')';
-          };
-          const uncover = move(
-            veil,
-            [
-              { clipPath: aperture(0, 0.22) },
-              { clipPath: aperture(15, 0.22), offset: 0.23 },
-              { clipPath: aperture(179, 0.48) },
-            ],
-            850,
-            2470,
-            'cubic-bezier(.65,0,.16,1)'
-          );
-          logo.style.opacity = '0';
-          move(
-            logo,
-            [
-              { opacity: 1, transform: 'scale(1)' },
-              { opacity: 0, transform: 'scale(1.09)' },
-            ],
-            350,
-            2480,
-            'cubic-bezier(.52,0,.24,1)'
-          );
-          if (uncover)
-            uncover.finished.then(
-              () => {
-                if (veil.isConnected) endIntro(false);
-              },
-              () => {}
-            );
-          openingTimer = setTimeout(() => {
-            if (!veil.isConnected) return;
-            copyIn(45);
-            move($1('.panorama'), [{ transform: 'scale(1.115)' }, { transform: 'none' }], 1190);
-            openingTimer = setTimeout(() => {
-              if (veil.isConnected) endIntro(false);
-            }, 800);
-          }, 2665);
-        };
-        requestAnimationFrame(() => requestAnimationFrame(begin));
-        return;
+    function progress() {
+      const t = film.currentTime || 0;
+      const second = Math.floor(t);
+      seek.value = String(t);
+      seek.style.setProperty('--elapsed', (10 * t) + '%');
+      screen.classList.toggle('light-end', t >= 8.1);
+      if (lastSecond !== second) {
+        lastSecond = second;
+        timer.textContent = '00:' + stamp(second);
       }
-
-      move(
-        logo,
-        [
-          { clipPath: 'polygon(0% 0%,0% 0%,-20% 100%,0% 100%)', opacity: 0.3 },
-          { clipPath: 'polygon(0 0,130% 0,110% 100%,0 100%)', opacity: 1 },
-        ],
-        680
-      );
-      const start = () => {
-        if (gone || !opening || !veil.isConnected) return;
-        move(
-          logo,
-          [
-            { transform: 'scale(1)', opacity: 1 },
-            { transform: 'scale(1.11)', opacity: 0 },
-          ],
-          290,
-          540
-        );
-        const a = move(
-          veil,
-          [
-            { clipPath: 'polygon(0 0,100% 0,100% 100%,0 100%,0 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,0 50%)' },
-            {
-              clipPath: 'polygon(0 0,100% 0,100% 100%,0 100%,0 50%,-62% 50%,50% 153%,162% 50%,50% -53%,-62% 50%,0 50%)',
-            },
-          ],
-          930,
-          735,
-          'cubic-bezier(.71,.03,.14,.99)'
-        );
-        if (a)
-          a.finished.then(
-            () => {
-              if (veil.isConnected) endIntro(false);
-            },
-            () => {}
-          );
-        openingTimer = setTimeout(() => {
-          if (veil.isConnected) {
-            copyIn(85);
-            move($1('.panorama'), [{ transform: 'scale(1.14)' }, { transform: 'none' }], 1290);
-            openingTimer = setTimeout(() => {
-              if (veil.isConnected) endIntro(false);
-            }, 920);
-          }
-        }, 956);
-      };
-      requestAnimationFrame(() => requestAnimationFrame(start));
     }
-    $1('#replay-gift').onclick = () => {
-      finish();
+    function endIntro(copy = true) {
+      if (!opening) return;
+      opening = resumeOnReturn = false;
+      clearTimeout(loadingTimer);
+      film.pause();
+      screen.close();
+      root.classList.remove('film-open');
+      if (copy && active === 0 && !gone) copyIn(0);
+      playHero();
+    }
+    function playOpening(auto = false) {
+      if (!opening || document.hidden) return;
+      clearTimeout(loadingTimer);
+      // 网络慢或浏览器禁止自动播放时，始终能直接选礼。
+      loadingTimer = setTimeout(() => {
+        if (opening && film.readyState < 2) endIntro();
+      }, 6500);
+      film.play().catch((error) => {
+        if (!opening || error.name === 'AbortError') return;
+        if (auto || error.name !== 'NotAllowedError') endIntro();
+        else filmUI();
+      });
+    }
+    function intro(auto = false) {
+      if (opening || gone || (auto && stop())) return;
+      if (turning) finish();
+      opening = true;
       scrollTo({ top: 0, behavior: 'instant' });
       mark(0);
       setSlide(0, false);
-      togglePlay(!stop());
-      intro();
-    };
-    const film = $1('#film-preview'),
-      screen = $1('#story'),
-      seek = $1('#story-time'),
-      sound = $1('#film-toggle'),
-      pause = $1('#film-pause'),
-      close = $1('#film-close'),
-      watch = $1('#watch');
-    let movie = false,
-      manualPause = false,
-      unavailable = false; // Keep the surrounding paper and playback controls on the same clock as the film.
-    let lightFrame = 0,
-      joinFrame = 0,
-      joinSheet = null,
-      lightValue = '';
-    const tones = [
-      [13, 23, 31],
-      [29, 47, 58],
-      [64, 88, 101],
-      [130, 149, 151],
-      [203, 195, 173],
-      [247, 230, 203],
-      [249, 244, 235],
-    ];
-    function setSurround(k) {
-      const p = Math.min(6, Math.max(0, k * 6)),
-        i = Math.min(5, Math.floor(p)),
-        f = p - i;
-      const color = 'rgb(' + tones[i].map((c, j) => Math.round(c + (tones[i + 1][j] - c) * f)).join(',') + ')';
-      if (color === lightValue) return;
-      lightValue = color;
-      screen.style.setProperty('--paper-light', color);
-      screen.classList.toggle('daylight-finish', k > 0.528);
-    }
-    function drawSurround() {
-      cancelAnimationFrame(lightFrame);
-      lightFrame = 0;
-      if (gone || !desktopEdition() || joinSheet) return;
-      const t = film.currentTime || 0;
-      const p = clamp((t - 7.48) / 1.33);
-      setSurround(0.5 - 0.5 * Math.cos(Math.PI * p));
-      if (!film.paused && !film.ended && active === 3 && !document.hidden)
-        lightFrame = requestAnimationFrame(drawSurround);
-    }
-    function clearJoin() {
-      cancelAnimationFrame(joinFrame);
-      joinFrame = 0;
-      if (joinSheet) {
-        joinSheet.remove();
-        joinSheet = null;
-      }
-    }
-    function dissolveToStart() {
-      if (gone || !desktopEdition() || active !== 3 || unavailable) return;
-      if (stop() || manualPause) {
-        manualPause = true;
-        mediaUI();
-        return;
-      }
-      clearJoin();
-      const sheet = document.createElement('canvas');
-      sheet.className = 'film-dissolve';
-      sheet.setAttribute('aria-hidden', 'true');
-      sheet.width = film.videoWidth;
-      sheet.height = film.videoHeight;
-      try {
-        sheet.getContext('2d', { alpha: false }).drawImage(film, 0, 0);
-      } catch {
-        film.currentTime = 0;
-        syncFilm();
-        return;
-      }
-      joinSheet = sheet;
-      film.parentElement.append(sheet);
-      film.currentTime = 0;
-      let started = 0;
-      const begin = performance.now();
-      function fade(now) {
-        if (joinSheet !== sheet || gone) return;
-        if (!started && (film.seeking || film.readyState < 2) && now - begin < 900) {
-          joinFrame = requestAnimationFrame(fade);
-          return;
-        }
-        started ||= now;
-        const p = clamp((now - started) / 620);
-        const a = 0.5 + 0.5 * Math.cos(Math.PI * p);
-        sheet.style.opacity = a;
-        setSurround(a);
-        if (p < 1) {
-          joinFrame = requestAnimationFrame(fade);
-          return;
-        }
-        clearJoin();
-        syncFilm();
-        mediaUI();
-      }
-      joinFrame = requestAnimationFrame(fade);
-      mediaUI();
-    }
-    live(film, 'playing', drawSurround);
-    live(film, 'timeupdate', () => {
-      if (!lightFrame) drawSurround();
-    });
-    live(film, 'seeked', drawSurround);
-    live(film, 'pause', drawSurround);
-    live(largeScreen, 'change', () => {
-      clearJoin();
-      setSurround(0);
-    });
-    onPageExit(() => {
-      clearJoin();
-      cancelAnimationFrame(lightFrame);
-    });
-
-    const aboutFilm = $1('#film-description'),
-      screenTitle = $1('.film-text h2'),
-      screenCopy = $1('.film-text>p'),
-      screenKicker = $1('.film-in .kicker');
-    const phoneFilm = {
-      name: film.getAttribute('aria-label'),
-      description: aboutFilm.textContent,
-      heading: screenTitle.innerHTML,
-      about: screenCopy.textContent,
-      watch: watch.innerHTML,
-      kicker: screenKicker.textContent,
-      shot: shots[2].getAttribute('aria-label'),
-      link: $1('.book-link').innerHTML,
-    };
-    let lastWide = false,
-      allowFilmMotion = false;
-    function primeFeature() {
-      if (!desktopEdition() || unavailable) return;
-      clearJoin();
-      setSurround(0);
-      screen.classList.add('watching');
-      movie = true;
-      manualPause = false;
-      allowFilmMotion = false;
+      playHero();
       film.muted = true;
-      film.preload = 'auto';
-      cueSource(film, true);
-      if (film.readyState && film.currentTime !== 0) film.currentTime = 0;
-      screen.classList.remove('daylight-finish');
-      seek.value = '0';
-      $1('.film-timer').textContent = '00:00';
-      mediaUI();
+      if (!film.getAttribute('src')) film.src = campaignMedia.spot;
+      else film.currentTime = 0;
+      progress();
+      filmUI();
+      root.classList.add('film-open');
+      screen.showModal();
+      playOpening(auto);
     }
-    function restartFeature() {
-      if (!desktopEdition() || unavailable) return;
-      clearJoin();
-      setSurround(0);
-      manualPause = false;
-      allowFilmMotion = true;
-      film.currentTime = 0;
-      screen.classList.remove('daylight-finish');
-      syncFilm();
-      mediaUI();
-    }
-    live(film, 'loadeddata', () => {
-      if (desktopEdition() && film.dataset.reel === 'spot') screen.classList.add('is-ready');
+    $1('#skip-film').onclick = () => endIntro();
+    $1('#replay-gift').onclick = () => intro();
+    live(screen, 'cancel', (event) => {
+      event.preventDefault();
+      endIntro();
     });
-    live(film, 'seeking', drawSurround);
-
-    function cueSource(video, full) {
-      const reel = video === film || full ? 'spot' : 'preview';
-      if (video.dataset.reel === reel && video.getAttribute('src')) return;
-      video.dataset.reel = reel;
-      video.loop = reel === 'preview';
-      if (video === film) {
-        screen.classList.remove('is-ready');
-        const short = reel === 'preview';
-        seek.max = short ? '8' : reel === 'spot' ? '10' : '16';
-        seek.value = '0';
-        seek.nextElementSibling.textContent = short ? '00:08' : reel === 'spot' ? '00:10' : '00:16';
-        seek.setAttribute('aria-label', short ? '预告片进度' : '短片进度');
-        $1('.film-timer').textContent = '00:00';
-        film.setAttribute(
-          'aria-label',
-          reel === 'original'
-            ? phoneFilm.name
-            : short
-              ? '这次，送什么？ · 无字幕预告'
-              : '这次，送什么？ · 礼想集品牌短片'
-        );
-      } else video.classList.remove('ready');
-      video.src = campaignMedia[reel];
-    }
-    function setFilmEdition() {
-      const desktop = desktopEdition();
-      if (lastWide === desktop) return;
-      lastWide = desktop;
-      slides[2] = desktop ? voices : weekday;
-      shots[2].setAttribute('aria-label', desktop ? '这次，送什么？' : phoneFilm.shot);
-      if (idx === 2) {
-        [
-          '#kicker',
-          '.hero-text h1 span:first-child',
-          '.hero-text h1 span:last-child',
-          '#intro-copy',
-          '#first-link span',
-        ].forEach((sel, i) => ($1(sel).textContent = slides[2][i]));
-        $1('#shot-title').textContent = slides[2][6];
+    live(screen, 'keydown', (e) => {
+      if (e.code === 'Space' && !e.target.closest('button,input')) {
+        e.preventDefault();
+        pause.click();
       }
-      const poster = campaignMedia.poster;
-      const openingGift = $1('.vision.still>img');
-      openingGift.removeAttribute('data-local-src');
-      openingGift.src = campaignMedia.ribbon;
-      if (!desktop) holdScene = false;
-      for (const pic of all('.vision.field>img,.film-stage>img')) {
-        pic.removeAttribute('data-local-src');
-        pic.src = poster;
-      }
-      film.setAttribute('aria-label', desktop ? '这次，送什么？ · 礼想集品牌短片' : phoneFilm.name);
-      aboutFilm.textContent = desktop
-        ? '给什么都不缺的人，送什么？不同的礼物从素色卡片上浮现，图案铺开，最后汇成礼想集的礼盒标志。礼想集，挑一份刚好的礼物。'
-        : phoneFilm.description;
-      screenTitle.innerHTML = desktop ? '这次，<br>送什么？' : phoneFilm.heading;
-      screenCopy.textContent = desktop ? '给那个总说「什么都不缺」的人。' : phoneFilm.about;
-      screenKicker.textContent = desktop ? '礼想集短片　/　GIFT STORY' : phoneFilm.kicker;
-      watch.innerHTML = phoneFilm.watch;
-      watch.hidden = desktop;
-      $1('.book-link').innerHTML = desktop ? '去挑礼物 ' + icon('next', 18) : phoneFilm.link;
-      if (desktop) $1('#story-book').innerHTML = '去挑礼物 ' + icon('next', 14);
-      else $1('#story-book').innerHTML = '片中好书 ' + icon('next', 14);
-      if (teaser.hasAttribute('src')) {
-        teaser.pause();
-        cueSource(teaser, false);
-      }
-      if (film.hasAttribute('src')) {
-        film.pause();
-        movie = false;
-        film.muted = true;
-        manualPause = false;
-        unavailable = false;
-        close.hidden = true;
-        watch.disabled = false;
-        screen.classList.remove('watching', 'is-ready');
-        $1('.film-tools').hidden = false;
-        cueSource(film, false);
-        mediaUI();
-      }
-      screen.classList.remove('daylight-finish');
-      close.hidden = !desktop;
-      label(close, desktop ? '从头播放' : '回到短片封面', desktop ? icon('refresh', 17) : icon('close', 19));
-      if (desktop) primeFeature();
-      else {
-        movie = false;
-        film.preload = 'none';
-        screen.classList.remove('watching');
-      }
-      if (ready) {
-        syncFilm();
-        playHero();
-      }
-    }
-
-    function label(b, l, svg) {
-      b.setAttribute('aria-label', l);
-      b.title = l;
-      b.innerHTML = svg;
-    }
-    function mediaUI() {
-      const stopped = film.paused && !joinSheet;
-
-      label(pause, stopped ? '播放短片' : '暂停短片', stopped ? icon('play', 15) : pauseMark);
-      label(sound, film.muted ? '开启声音' : '静音', icon(film.muted ? 'speakerOff' : 'speaker', 18));
-    }
-    function syncFilm() {
-      if (
-        gone ||
-        document.hidden ||
-        active !== 3 ||
-        manualPause ||
-        unavailable ||
-        (desktopEdition() ? !!turning || !!joinSheet || (!allowFilmMotion && stop()) : !movie && stop()) ||
-        document.querySelector('dialog[open]')
-      ) {
-        film.pause();
-        return;
-      }
-      cueSource(film, movie);
-      film.play().catch((err) => {
-        if (err.name === 'NotAllowedError') {
-          film.muted = true;
-          film.play().catch(() => {});
-        }
-      });
-    }
-    function mode(on) {
-      movie = on;
-      screen.classList.remove('daylight-finish');
-      close.hidden = !on;
-      screen.classList.toggle('watching', on);
-      cueSource(film, on);
-      film.currentTime = 0;
-      film.muted = !on;
-      manualPause = false;
-      syncFilm();
-      mediaUI();
-    }
-    watch.onclick = () => {
-      mode(true);
-      pause.focus({ preventScroll: true });
-    };
-    close.onclick = () => {
-      if (desktopEdition()) {
-        restartFeature();
-        return;
-      }
-      mode(false);
-      watch.focus({ preventScroll: true });
-    };
-    pause.onclick = () => {
-      manualPause = !!joinSheet || !film.paused;
-      clearJoin();
-      if (desktopEdition()) allowFilmMotion = true;
-      syncFilm();
-      drawSurround();
-      mediaUI();
-    };
-    sound.onclick = () => {
-      film.muted = !film.muted;
-      mediaUI();
-    };
+    });
+    pause.onclick = () => film.paused ? playOpening() : film.pause();
+    film.onclick = () => pause.click();
+    sound.onclick = () => { film.muted = !film.muted; };
     seek.oninput = () => {
-      clearJoin();
-      if (film.readyState) film.currentTime = +seek.value;
+      if (film.readyState > 0) film.currentTime = Number(seek.value);
+      progress();
     };
-    film.ontimeupdate = () => {
-      seek.value = String(film.currentTime || 0);
-      $1('.film-timer').textContent = '00:' + stamp(Math.floor(film.currentTime));
-      if (!desktopEdition() && !movie && film.currentTime > 12.75) film.currentTime = 0;
-    };
-    film.onplaying = () => {
-      screen.classList.add('is-ready');
-      mediaUI();
-    };
-    film.onpause = film.onvolumechange = mediaUI;
-    film.onended = () => {
-      if (desktopEdition()) {
-        dissolveToStart();
-        return;
-      }
-      mode(false);
-    };
-    film.onerror = () => {
-      if (gone) return;
-      unavailable = true;
-      screen.classList.remove('is-ready', 'watching');
-      watch.hidden = false;
-      $1('.film-tools').hidden = true;
-      watch.textContent = '换用 Chrome 或 Edge 播放';
-      watch.disabled = true;
-    };
-    live(largeScreen, 'change', setFilmEdition);
-    setFilmEdition();
-    const overlayWatch = new MutationObserver(() => {
-      playHero();
-      syncFilm();
+    live(film, 'timeupdate', progress);
+    live(film, 'volumechange', filmUI);
+    live(film, 'pause', filmUI);
+    live(film, 'playing', () => {
+      clearTimeout(loadingTimer);
+      filmUI();
     });
-    overlayWatch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    live(film, 'ended', () => endIntro());
+    live(film, 'error', () => endIntro());
+    const overlayWatch = new MutationObserver(playHero);
+    overlayWatch.observe(body, { subtree: true, attributes: true, attributeFilter: ['open'] });
     live(document, 'visibilitychange', () => {
-      if (document.hidden) endIntro(false);
-      playHero();
-      syncFilm();
-    });
-    live(reduced, 'change', () => {
-      if (desktopEdition()) {
-        allowFilmMotion = false;
-        syncFilm();
+      if (document.hidden) {
+        resumeOnReturn = opening && !film.paused;
+        film.pause();
+      } else if (resumeOnReturn) {
+        resumeOnReturn = false;
+        playOpening();
       }
+      playHero();
     });
     live(window, 'pagehide', () => {
       film.pause();
       teaser.pause();
     });
-    live(window, 'pageshow', () => {
-      playHero();
-      syncFilm();
-    });
+    live(window, 'pageshow', playHero);
     onPageExit(() => {
       endIntro(false);
       overlayWatch.disconnect();
       cancelAnimationFrame(frame);
       curtain?.cancel();
       for (const v of [film, teaser]) {
-        v.onplaying = v.onended = v.onerror = v.ontimeupdate = v.onpause = v.onvolumechange = null;
+        v.onplaying = null;
         v.pause();
         v.removeAttribute('src');
         v.load();
@@ -2333,16 +1880,6 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
           960,
           165 * t
         );
-      } else if (n === 3) {
-        move(
-          $1('.film-stage'),
-          [{ transform: desktopEdition() ? 'scale(1.026)' : 'scale(1.17)' }, { transform: 'none' }],
-          1100,
-          20
-        );
-        rise($1('.film-in .kicker'), step * 0.6, 136 * t);
-        rise($1('.film-text'), step, 206 * t);
-        rise($1('.film-tools'), step * 0.74, 279 * t);
       } else if (n === 4) {
         if (desktopEdition()) {
           liftGift(dir, t);
@@ -2361,17 +1898,6 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     }
     function mark(n) {
       if (active === n) return;
-      if (active === 3) {
-        film.pause();
-        film.muted = true;
-        clearJoin();
-        if (movie && !desktopEdition()) {
-          movie = false;
-          screen.classList.remove('watching');
-          close.hidden = true;
-          manualPause = false;
-        }
-      }
       if (active === 4) {
         book.stop();
         silenceFoil();
@@ -2388,13 +1914,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       const navSaved = $1('a[href*="wishlist.html"]', nav);
       if (n === 5) navSaved.setAttribute('aria-current', 'location');
       else navSaved.removeAttribute('aria-current');
-      if (n === 3 && desktopEdition()) primeFeature();
-      else if (n === 3 && !manualPause && film.readyState) {
-        film.currentTime = 0;
-        film.muted = true;
-      }
       playHero();
-      syncFilm();
     }
 
     let lastWheel = -Infinity,
@@ -2408,7 +1928,8 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       const h = innerHeight,
         end = Math.max(0, root.scrollHeight - h);
       let list = [];
-      scenes.forEach((p, n) => {
+      scenes.forEach((p, i) => {
+        const n = chapters[i];
         const y = clamp(Math.round(p.getBoundingClientRect().top + scrollY), 0, end);
         const extra = Math.min(end - y, Math.round(p.getBoundingClientRect().height) - h);
         list.push({ n, y });
@@ -2424,7 +1945,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       const y = Math.min(innerHeight, scenes[0].offsetHeight) * 0.45;
       let n = 0;
       scenes.forEach((p, j) => {
-        if (p.getBoundingClientRect().top <= y) n = j;
+        if (p.getBoundingClientRect().top <= y) n = chapters[j];
       });
       if (scrollY + innerHeight >= root.scrollHeight - 2) n = 5;
       if (n !== active) {
@@ -2443,7 +1964,6 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       body.classList.remove('book-turn');
       turnTo = -1;
       locate(false);
-      if (desktopEdition() && active === 3) syncFilm();
       const done = actionAfter;
       actionAfter = null;
       if (done && !gone) done();
@@ -2464,7 +1984,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       all('.quick-field[open]').forEach((d) => (d.open = false));
       if (
         document.activeElement.closest?.('.scene') &&
-        !document.activeElement.closest?.('.scene')?.contains(scenes[dest.n])
+        !document.activeElement.closest?.('.scene')?.contains(scenes[chapters.indexOf(dest.n)])
       )
         document.activeElement.blur();
       const ms = Math.abs(dy) < innerHeight * 0.42 ? 440 : Math.abs(dy) > innerHeight * 1.45 ? 910 : 700;
@@ -2507,7 +2027,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
         !e.cancelable
       )
         return;
-      if (opening) endIntro(false);
+      if (opening) return;
       if (
         !wide.matches ||
         stop() ||
@@ -2539,18 +2059,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     }
     function onKeys(e) {
       if (e.defaultPrevented || busy() || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (opening) {
-        endIntro(false);
-        if (e.key === 'Escape') return;
-      }
-      if (e.key === 'Escape' && movie && active === 3) {
-        if (desktopEdition()) {
-          manualPause = true;
-          film.pause();
-          mediaUI();
-        } else mode(false);
-        return;
-      }
+      if (opening) return;
       if (
         !wide.matches ||
         stop() ||
@@ -2573,6 +2082,7 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       step(e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey) ? -1 : 1);
     }
     function go(n, fn) {
+      if (n === 3) return intro();
       if (turning) finish();
       turn(
         stops().find((s) => s.n === n),
@@ -2597,14 +2107,6 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     );
     live(window, 'wheel', onWheel, { passive: false });
     live(document, 'keydown', onKeys);
-    live(
-      window,
-      'touchmove',
-      () => {
-        if (opening) endIntro(false);
-      },
-      { passive: true }
-    );
     live(
       window,
       'scroll',
@@ -2670,15 +2172,15 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
       delete window.finishChapter;
     });
     if (desktopEdition() && active === 4) requestBoxDepth();
+    const chapter = new URLSearchParams(location.search).get('section');
     if (desktopEdition()) {
-      const chapter = new URLSearchParams(location.search).get('section');
       if (chapter === 'birthday') {
         setSlide(2, true);
         first = false;
       }
-      if (chapter === 'match' || chapter === 'story' || chapter === 'gifts' || chapter === 'box') {
+      if (chapter === 'match' || chapter === 'gifts' || chapter === 'box') {
         const point = stops().find(
-          (p) => p.n === (chapter === 'match' ? 2 : chapter === 'gifts' ? 1 : chapter === 'box' ? 4 : 3)
+          (p) => p.n === (chapter === 'match' ? 2 : chapter === 'gifts' ? 1 : 4)
         );
         if (point) scrollTo({ top: point.y, behavior: 'instant' });
       }
@@ -2686,8 +2188,10 @@ function createGiftHome({ location, esc, icon, onPage, onPageExit, pictureClass,
     locate(false);
     ready = true;
     if (desktopEdition() && active === 4 && !previous && !stop()) liftGift(1, 0.55);
-    if (first && active === 0 && !stop() && !previous) {
+    if (chapter === 'story') {
       intro();
+    } else if (first && active === 0 && !stop() && !previous) {
+      intro(true);
     } else if (active === 0 && previous !== 'detail.html') copyIn(45);
     if (stop()) togglePlay(false);
     requestAnimationFrame(() => {

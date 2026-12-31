@@ -1,0 +1,142 @@
+/* 桌面版选礼与礼盒沿用原有内容和交互，窄屏改为纵向布局。 */
+html.photo-edition #match .pick-layout,
+html.photo-edition #album .album-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  width: min(89vw, 550px);
+  gap: 0;
+  padding: clamp(17px, 2.16svh, 30px) 0 13px;
+}
+html.photo-edition #match {
+  --mail-width: min(56vw, 335px);
+  --air: 12px;
+}
+html.photo-edition #match .choose {
+  min-width: 0;
+  z-index: 2;
+}
+html.photo-edition #match .kicker,
+html.photo-edition #album .album-copy .kicker {
+  display: flex;
+  font-size: 11px;
+  margin: 0 0 9px;
+}
+html.photo-edition #match #finder-name,
+html.photo-edition #album #curated-heading {
+  font-size: clamp(32px, 9.2vw, 44px);
+  margin: 0;
+}
+html.photo-edition #match .about {
+  display: block;
+  margin: 11px 0;
+  font-size: clamp(13px, 3.55vw, 15px);
+  text-wrap: pretty;
+}
+html.photo-edition #match .discover-search { height: 46px; }
+html.photo-edition #match .discover-search button { flex: none; width: 40px; }
+html.photo-edition #match :is(.discover-search input, .quick-panel input) { font-size: 16px; min-width: 0; }
+html.photo-edition #match .quick-row { margin: 8px 0 12px; column-gap: 8px; }
+html.photo-edition #match .mail-options {
+  min-height: 43px;
+  grid-template-columns: min(26vw, 102px) minmax(0, 1fr);
+  gap: 6px;
+}
+html.photo-edition #match .mail-label { gap: 5px; }
+html.photo-edition #match .mail-label strong { font-size: clamp(13px, 3.6vw, 15px); }
+html.photo-edition #match .mail-options .mail-picks {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 4px;
+}
+html.photo-edition #match .mail-options .mail-picks button {
+  min-width: 0;
+  padding: 7px 9px;
+  font-size: clamp(13px, 3.55vw, 15px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.36;
+}
+html.photo-edition #match .mail-options .mail-picks button[aria-pressed="false"] { flex-shrink: 0; }
+html.photo-edition #match .quick-field summary { min-height: 42px; }
+html.photo-edition #match .quick-row .quick-field .quick-panel {
+  width: min(89vw, 385px);
+  max-width: none;
+  padding: 12px;
+}
+html.photo-edition #match .quick-panel .quick-amount {
+  grid-template-columns: minmax(0,1fr) auto;
+}
+html.photo-edition #match .quick-panel .quick-amount input { width: 100%; }
+html.photo-edition #match #quick-summary:not([hidden]) {
+  justify-content: flex-end;
+  gap: 6px;
+  margin: -7px 0 5px;
+}
+html.photo-edition #match #strict-label:not([hidden]) { margin: 0 auto 0 0; }
+html.photo-edition #match #clear-facets,
+html.photo-edition #match #quick-summary:has(#strict-label:not([hidden])) #clear-facets {
+  position: static;
+  transform: none;
+  min-height: 36px;
+}
+html.photo-edition #match .pick-actions { width: 100%; gap: 16px; flex-wrap: wrap; }
+html.photo-edition #match #quick-go { height: 45px; }
+html.photo-edition #match .letter-stage {
+  --card-w: 83%;
+  height: calc(var(--mail-width) * 1.08 + 84px);
+  min-height: 310px;
+  margin: 0;
+}
+html.photo-edition #match .envelope { --card-w: 83%; }
+html.photo-edition #match .envelope.open { transform: translateY(4%); }
+html.photo-edition #match #pick-card > div,
+html.photo-edition #match #pick-card > div:has(.framed-photo) { aspect-ratio: 1.2; }
+html.photo-edition #match #pick-card > span { font-size: 14px; margin-top: 7px; }
+html.photo-edition #match #pick-card .mail-price { margin-top: 2px; }
+html.photo-edition #match #pick-card .mail-inspect { width: 30px; margin-top: 7px; }
+html.photo-edition #match .letter-action,
+html.photo-edition #match .envelope.open + .letter-action {
+  padding: 0;
+  bottom: 0;
+  transform: none;
+}
+html.photo-edition #match #open-gift { min-height: 43px; }
+html.photo-edition #album .album-in { padding-bottom: 23px; }
+html.photo-edition #album .album-copy { display: contents; }
+html.photo-edition #album .edition-tabs {
+  justify-content: space-between;
+  width: min(100%, 360px);
+  gap: 0;
+  margin: 12px 0 18px;
+}
+html.photo-edition #album .edition-tabs button { min-height: 43px; padding-inline: 9px; }
+html.photo-edition #album .box-stage {
+  grid-column: 1;
+  grid-row: 4;
+  width: min(100%, 445px);
+  margin-bottom: 21px;
+}
+html.photo-edition #album .box-stage :is(.case-item,.case-lid,.case-trim) {
+  translate: none !important;
+}
+html.photo-edition #album .box-stage .unbox-again {
+  font-size: 13px;
+  min-height: 40px;
+  top: 91%;
+}
+html.photo-edition #album .editions a { width: 100%; }
+html.photo-edition #album .editions h3 { margin: 0 0 6px; font-size: clamp(19px, 5vw, 24px); }
+html.photo-edition #album .editions p {
+  max-width: none;
+  min-height: 0;
+  line-height: 1.68;
+  font-size: clamp(14px, 3.7vw, 16px);
+}
+html.photo-edition #album .editions span { margin-top: 16px; height: 45px; }
+html.photo-edition #album .more-stories { margin: 14px 0 0; width: fit-content; min-height: 34px; }
+@media (max-width: 365px) {
+  html.photo-edition #match .mail-label .ico { display: none; }
+  html.photo-edition #match .mail-options { grid-template-columns: 66px minmax(0,1fr); }
+  html.photo-edition #match .mail-options .mail-picks button { padding-inline: 6px; }
+}
